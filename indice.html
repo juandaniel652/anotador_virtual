@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#EFECE6" />
+  <title>Libreta Virtual</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: "#FAF9F6",
+            paperLine: "#E6E2D8",
+            ink: "#18181B",
+            inkMuted: "#71717A",
+          },
+          fontFamily: {
+            sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+            mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html, body {
+      background-color: #EFECE6;
+      color: #18181B;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .notebook-sheet {
+      background-color: #FAF9F6;
+      background-image: linear-gradient(to bottom, transparent 39px, #E6E2D8 40px);
+      background-size: 100% 40px;
+    }
+    .notebook-row {
+      border-bottom: 1px solid #E6E2D8;
+      background-color: rgba(250, 249, 246, 0.88);
+    }
+    .strike-ink {
+      text-decoration: line-through;
+      color: #A1A1AA;
+    }
+    input, button {
+      font-size: 16px;
+    }
+    @media (min-width: 640px) {
+      input.desktop-sm, button.desktop-sm {
+        font-size: 0.875rem;
+      }
+    }
+  </style>
+</head>
+<body class="py-3 px-2.5 sm:py-6 sm:px-4">
+  <div class="mx-auto max-w-2xl">
+    <!-- Pestañas de libretas -->
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
+      <div id="notebooks-tabs" class="flex items-center gap-1.5 shrink-0"></div>
+      <button
+        id="btn-new-notebook"
+        type="button"
+        class="desktop-sm inline-flex items-center gap-1 rounded-xl border border-dashed border-stone-400 bg-white/60 hover:bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-stone-700 shrink-0 transition"
+      >
+        <span>+ Libreta</span>
+      </button>
+    </div>
+
+    <!-- Barra para crear nueva libreta -->
+    <div
+      id="new-notebook-bar"
+      class="hidden mb-2.5 flex items-center gap-2 rounded-xl border border-stone-300 bg-paper p-2 shadow-2xs"
+    >
+      <input
+        id="new-notebook-input"
+        type="text"
+        placeholder="Nombre de la libreta (ej: Almacén, Domingo)"
+        class="desktop-sm flex-1 min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-ink focus:border-stone-500 focus:outline-none"
+      />
+      <button
+        id="btn-save-notebook"
+        type="button"
+        class="desktop-sm rounded-lg bg-stone-900 px-3 py-1.5 text-xs sm:text-sm font-semibold text-white hover:bg-stone-800 transition"
+      >
+        Crear
+      </button>
+      <button
+        id="btn-cancel-notebook"
+        type="button"
+        class="desktop-sm rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-stone-500 hover:text-stone-800 transition"
+      >
+        Cancelar
+      </button>
+    </div>
+
+    <!-- Hoja principal de libreta -->
+    <main class="rounded-2xl border border-stone-300/90 bg-paper shadow-sm overflow-hidden">
+      <!-- Encabezado de libreta y fecha -->
+      <header class="border-b border-stone-300/80 bg-[#F4F1EA] px-3.5 py-3 sm:px-5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 id="active-notebook-title" class="text-base sm:text-lg font-bold tracking-tight text-ink truncate">
+              General
+            </h1>
+            <span
+              id="entries-badge"
+              class="rounded-full bg-stone-200/80 px-2.5 py-0.5 text-[11px] font-medium text-stone-600 shrink-0"
+            >
+              0 anotaciones
+            </span>
+          </div>
+          <button
+            id="btn-today"
+            type="button"
+            class="hidden desktop-sm rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 transition"
+          >
+            Ir a hoy
+          </button>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1">
+            <button
+              id="btn-prev-day"
+              type="button"
+              title="Día anterior"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 transition"
+            >
+              &lsaquo;
+            </button>
+            <button
+              id="btn-next-day"
+              type="button"
+              title="Día siguiente"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 transition"
+            >
+              &rsaquo;
+            </button>
+            <span id="formatted-date" class="ml-1.5 text-xs sm:text-sm font-medium text-stone-700"></span>
+          </div>
+
+          <input
+            id="date-picker"
+            type="date"
+            aria-label="Elegir fecha"
+            class="desktop-sm rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs sm:text-sm text-stone-700 focus:border-stone-500 focus:outline-none"
+          />
+        </div>
+      </header>
+
+      <!-- Formulario de carga rápida -->
+      <form
+        id="quick-add-form"
+        class="border-b border-stone-300/80 bg-white/75 px-3.5 py-2.5 sm:px-5 flex flex-col sm:flex-row gap-2"
+      >
+        <input
+          id="entry-text-input"
+          type="text"
+          placeholder="Anotar nombre, detalle o monto (ej: Juan 2500)"
+          autocomplete="off"
+          class="desktop-sm flex-1 min-w-0 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-ink placeholder:text-stone-400 focus:border-stone-500 focus:outline-none"
+        />
+        <div class="flex items-center gap-2">
+          <input
+            id="entry-amount-input"
+            type="text"
+            inputmode="decimal"
+            placeholder="$ Monto"
+            autocomplete="off"
+            class="desktop-sm w-28 sm:w-32 font-mono rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-ink placeholder:text-stone-400 focus:border-stone-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="desktop-sm flex-1 sm:flex-initial rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800 active:scale-[0.99] transition shrink-0"
+          >
+            Anotar
+          </button>
+        </div>
+      </form>
+
+      <!-- Cuerpo rayado de la hoja -->
+      <section class="notebook-sheet min-h-[260px] relative">
+        <div id="entries-list"></div>
+        <div id="empty-ruled-lines" class="h-40 pointer-events-none select-none"></div>
+      </section>
+
+      <!-- Barra de totales -->
+      <div
+        id="totals-bar"
+        class="hidden border-t border-stone-300/80 bg-[#F4F1EA] px-3.5 py-2.5 sm:px-5 flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
+      >
+        <div class="flex items-center gap-3">
+          <span class="text-stone-600">
+            Pendiente: <strong id="total-pending" class="font-mono text-ink">$0</strong>
+          </span>
+          <span id="paid-wrapper" class="hidden text-emerald-700">
+            Pagado/Listo: <strong id="total-paid" class="font-mono">$0</strong>
+          </span>
+        </div>
+        <div class="text-stone-700">
+          Total hoja: <strong id="total-general" class="font-mono text-ink">$0</strong>
+        </div>
+      </div>
+
+      <!-- Pie de acciones -->
+      <footer class="border-t border-stone-300/70 bg-white/60 px-3.5 py-2.5 sm:px-5 flex items-center justify-between gap-2">
+        <button
+          id="btn-copy-whatsapp"
+          type="button"
+          class="desktop-sm inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 px-3 py-1.5 text-xs sm:text-sm font-medium text-stone-800 transition"
+        >
+          <span>📋</span>
+          <span id="copy-btn-label">Copiar para WhatsApp</span>
+        </button>
+
+        <div>
+          <button
+            id="btn-clear-sheet"
+            type="button"
+            class="desktop-sm rounded-xl px-3 py-1.5 text-xs sm:text-sm font-medium text-stone-500 hover:text-red-600 hover:bg-red-50/70 transition"
+          >
+            Limpiar hoja
+          </button>
+          <div id="clear-confirm-box" class="hidden items-center gap-1.5">
+            <span class="text-xs text-red-700 font-medium">¿Borrar hoja?</span>
+            <button
+              id="btn-confirm-clear"
+              type="button"
+              class="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700 transition"
+            >
+              Sí
+            </button>
+            <button
+              id="btn-cancel-clear"
+              type="button"
+              class="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs text-stone-600 hover:bg-stone-50 transition"
+            >
+              No
+            </button>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Toast de aviso -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 z-50 rounded-full bg-stone-900 px-4 py-2 text-xs font-medium text-white opacity-0 transition-opacity duration-200 shadow-md"
+  ></div>
+
+  <script>
+    /**
+     * LIBRETA VIRTUAL - Aplicación de hoja única sin dependencias externas
+     * Guarda automáticamente en localStorage + respaldo IndexedDB por libreta y fecha (YYYY-MM-DD).
+     */
+
+    const STORAGE_KEY = "libreta_virtual_v1";
+    const IDB_NAME = "libreta_virtual_db";
+    const IDB_STORE = "estado_store";
+
+    const DIAS_SEMANA = [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+    ];
+
+    function getLocalISODate(dateObj = new Date()) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const day = String(dateObj.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatSpanishDate(isoDateStr) {
+      const [year, month, day] = isoDateStr.split("-").map(Number);
+      const d = new Date(year, month - 1, day);
+      const dayName = DIAS_SEMANA[d.getDay()];
+      return `${dayName} ${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
+    }
+
+    function shiftISODate(isoDateStr, deltaDays) {
+      const [year, month, day] = isoDateStr.split("-").map(Number);
+      const d = new Date(year, month - 1, day);
+      d.setDate(d.getDate() + deltaDays);
+      return getLocalISODate(d);
+    }
+
+    function getCurrentTimeStr() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function formatMoney(amount) {
+      if (amount === null || amount === undefined || isNaN(amount)) return "";
+      const hasDecimals = Math.round(amount * 100) % 100 !== 0;
+      return (
+        "$" +
+        amount.toLocaleString("es-AR", {
+          minimumFractionDigits: hasDecimals ? 2 : 0,
+          maximumFractionDigits: 2,
+        })
+      );
+    }
+
+    function parseManualAmount(raw) {
+      if (!raw) return null;
+      const cleaned = raw.trim().replace(/\$/g, "").replace(/\s+/g, "");
+      if (!cleaned) return null;
+      let normalized = cleaned;
+      if (cleaned.includes(",") && cleaned.includes(".")) {
+        normalized = cleaned.replace(/\./g, "").replace(",", ".");
+      } else if (cleaned.includes(",")) {
+        normalized = cleaned.replace(",", ".");
+      }
+      const num = parseFloat(normalized);
+      return isNaN(num) ? null : num;
+    }
+
+    function extractTextAndAmount(rawText, manualAmountRaw) {
+      const manualAmount = parseManualAmount(manualAmountRaw);
+      if (manualAmount !== null) {
+        return { text: rawText.trim(), amount: manualAmount };
+      }
+
+      const trimmed = rawText.trim();
+      const dollarMatch = trimmed.match(
+        /(?:^|\s)\$\s*(\d+(?:[.,]\d{1,3})*(?:[.,]\d{1,2})?)(?=\s|$)/
+      );
+      if (dollarMatch) {
+        const parsed = parseManualAmount(dollarMatch[1]);
+        const cleanText = trimmed
+          .replace(dollarMatch[0], " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        return {
+          text: cleanText || trimmed,
+          amount: parsed,
+        };
+      }
+
+      const trailingNumberMatch = trimmed.match(
+        /^(.*?)\s+(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)$/
+      );
+      if (trailingNumberMatch && trailingNumberMatch[1].trim().length > 0) {
+        const parsed = parseManualAmount(trailingNumberMatch[2]);
+        if (parsed !== null) {
+          return {
+            text: trailingNumberMatch[1].trim(),
+            amount: parsed,
+          };
+        }
+      }
+
+      return { text: trimmed, amount: null };
+    }
+
+    // --- RESPALDO EN INDEXEDDB DEL NAVEGADOR ---
+    function openIndexedDB() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("IndexedDB no disponible"));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToIndexedDB(stateObj) {
+      try {
+        const db = await openIndexedDB();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(stateObj)), STORAGE_KEY);
+      } catch (_) {
+        // Si IndexedDB no está disponible, localStorage sigue operando
+      }
+    }
+
+    async function loadFromIndexedDB() {
+      try {
+        const db = await openIndexedDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const defaultState = {
+      activeNotebookId: "general",
+      notebooks: [
+        { id: "general", name: "General" },
+        { id: "fiados", name: "Fiados" },
+        { id: "cancha", name: "Cancha" },
+      ],
+      entries: {},
+    };
+
+    function sanitizeState(parsed) {
+      if (
+        !parsed ||
+        !Array.isArray(parsed.notebooks) ||
+        parsed.notebooks.length === 0
+      ) {
+        return structuredClone(defaultState);
+      }
+      return {
+        activeNotebookId: parsed.activeNotebookId || parsed.notebooks[0].id,
+        notebooks: parsed.notebooks,
+        entries: parsed.entries && typeof parsed.entries === "object" ? parsed.entries : {},
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return sanitizeState(JSON.parse(raw));
+      } catch (e) {
+        console.error("Error leyendo localStorage:", e);
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+    let currentDate = getLocalISODate();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("Error guardando en localStorage:", e);
+      }
+      saveToIndexedDB(state);
+    }
+
+    function getActiveEntries() {
+      const nbId = state.activeNotebookId;
+      if (!state.entries[nbId]) state.entries[nbId] = {};
+      if (!state.entries[nbId][currentDate])
+        state.entries[nbId][currentDate] = [];
+      return state.entries[nbId][currentDate];
+    }
+
+    const elTabs = document.getElementById("notebooks-tabs");
+    const elNewNbBtn = document.getElementById("btn-new-notebook");
+    const elNewNbBar = document.getElementById("new-notebook-bar");
+    const elNewNbInput = document.getElementById("new-notebook-input");
+    const elSaveNbBtn = document.getElementById("btn-save-notebook");
+    const elCancelNbBtn = document.getElementById("btn-cancel-notebook");
+
+    const elActiveTitle = document.getElementById("active-notebook-title");
+    const elEntriesBadge = document.getElementById("entries-badge");
+    const elFormattedDate = document.getElementById("formatted-date");
+    const elDatePicker = document.getElementById("date-picker");
+    const elPrevDayBtn = document.getElementById("btn-prev-day");
+    const elNextDayBtn = document.getElementById("btn-next-day");
+    const elTodayBtn = document.getElementById("btn-today");
+
+    const elQuickForm = document.getElementById("quick-add-form");
+    const elTextInput = document.getElementById("entry-text-input");
+    const elAmountInput = document.getElementById("entry-amount-input");
+    const elEntriesList = document.getElementById("entries-list");
+    const elEmptyLines = document.getElementById("empty-ruled-lines");
+
+    const elTotalsBar = document.getElementById("totals-bar");
+    const elTotalPending = document.getElementById("total-pending");
+    const elPaidWrapper = document.getElementById("paid-wrapper");
+    const elTotalPaid = document.getElementById("total-paid");
+    const elTotalGeneral = document.getElementById("total-general");
+
+    const elCopyBtn = document.getElementById("btn-copy-whatsapp");
+    const elCopyBtnLabel = document.getElementById("copy-btn-label");
+    const elClearSheetBtn = document.getElementById("btn-clear-sheet");
+    const elClearConfirmBox = document.getElementById("clear-confirm-box");
+    const elConfirmClearBtn = document.getElementById("btn-confirm-clear");
+    const elCancelClearBtn = document.getElementById("btn-cancel-clear");
+    const elToast = document.getElementById("toast");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.remove("opacity-0");
+      elToast.classList.add("opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        elToast.classList.remove("opacity-100");
+        elToast.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    function renderNotebooks() {
+      elTabs.innerHTML = "";
+      state.notebooks.forEach((nb) => {
+        const isActive = nb.id === state.activeNotebookId;
+        const wrapper = document.createElement("div");
+        wrapper.className = `inline-flex items-center rounded-xl border transition shrink-0 ${
+          isActive
+            ? "bg-paper border-stone-400/90 text-ink font-semibold shadow-2xs"
+            : "bg-white/60 hover:bg-white border-stone-300/60 text-inkMuted hover:text-ink font-medium"
+        }`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = nb.name;
+        btn.className =
+          "desktop-sm text-xs sm:text-sm px-3 py-1.5 rounded-xl focus:outline-none";
+        btn.addEventListener("click", () => {
+          state.activeNotebookId = nb.id;
+          saveState();
+          renderAll();
+          elTextInput.focus();
+        });
+        wrapper.appendChild(btn);
+
+        if (state.notebooks.length > 1 && nb.id !== "general") {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.title = `Eliminar libreta ${nb.name}`;
+          delBtn.className =
+            "pr-2 pl-0.5 text-stone-400 hover:text-red-600 text-xs focus:outline-none";
+          delBtn.innerHTML = "&times;";
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            state.notebooks = state.notebooks.filter(
+              (item) => item.id !== nb.id
+            );
+            delete state.entries[nb.id];
+            if (state.activeNotebookId === nb.id) {
+              state.activeNotebookId = state.notebooks[0].id;
+            }
+            saveState();
+            renderAll();
+            showToast(`Libreta "${nb.name}" eliminada`);
+          });
+          wrapper.appendChild(delBtn);
+        }
+
+        elTabs.appendChild(wrapper);
+      });
+
+      const activeNb =
+        state.notebooks.find((n) => n.id === state.activeNotebookId) ||
+        state.notebooks[0];
+      elActiveTitle.textContent = activeNb ? activeNb.name : "Libreta";
+    }
+
+    function renderDateHeader() {
+      const todayISO = getLocalISODate();
+      const isToday = currentDate === todayISO;
+      const formatted = formatSpanishDate(currentDate);
+      elFormattedDate.textContent = isToday
+        ? `Hoy · ${formatted}`
+        : formatted;
+      elDatePicker.value = currentDate;
+
+      if (isToday) {
+        elTodayBtn.classList.add("hidden");
+      } else {
+        elTodayBtn.classList.remove("hidden");
+      }
+    }
+
+    function renderEntries() {
+      const entries = getActiveEntries();
+      elEntriesList.innerHTML = "";
+
+      elEntriesBadge.textContent =
+        entries.length === 1
+          ? "1 anotación"
+          : `${entries.length} anotaciones`;
+
+      if (entries.length >= 6) {
+        elEmptyLines.classList.add("hidden");
+      } else {
+        elEmptyLines.classList.remove("hidden");
+      }
+
+      if (entries.length === 0) {
+        const emptyState = document.createElement("div");
+        emptyState.className =
+          "px-5 py-10 text-center text-sm text-inkMuted select-none";
+        emptyState.innerHTML = `
+          <p class="font-medium text-stone-500">Hoja en blanco</p>
+          <p class="text-xs text-stone-400 mt-1">Escribí arriba y apretá Enter para anotar rápido.</p>
+        `;
+        elEntriesList.appendChild(emptyState);
+      } else {
+        entries.forEach((entry, index) => {
+          const row = document.createElement("div");
+          row.className =
+            "notebook-row px-3 sm:px-5 py-2.5 flex items-center gap-2.5 group";
+
+          const metaCol = document.createElement("div");
+          metaCol.className =
+            "flex flex-col items-end w-8 shrink-0 select-none";
+          metaCol.innerHTML = `
+            <span class="text-[11px] font-mono text-stone-400 leading-none">${index + 1}.</span>
+            <span class="text-[9px] font-mono text-stone-300 mt-0.5 leading-none">${entry.time || ""}</span>
+          `;
+
+          const checkBtn = document.createElement("button");
+          checkBtn.type = "button";
+          checkBtn.setAttribute(
+            "aria-label",
+            entry.done ? "Desmarcar" : "Marcar como listo o pagado"
+          );
+          checkBtn.className = `w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+            entry.done
+              ? "bg-emerald-600 border-emerald-600 text-white"
+              : "bg-white border-stone-300 hover:border-stone-500 text-transparent"
+          }`;
+          checkBtn.innerHTML = `
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          `;
+          checkBtn.addEventListener("click", () => {
+            entry.done = !entry.done;
+            saveState();
+            renderEntries();
+          });
+
+          const textContainer = document.createElement("div");
+          textContainer.className = "flex-1 min-w-0";
+
+          const textSpan = document.createElement("span");
+          textSpan.textContent = entry.text;
+          textSpan.title = "Tocá para editar";
+          textSpan.className = `block text-sm sm:text-[15px] leading-snug break-words cursor-text rounded px-1 -mx-1 hover:bg-stone-200/50 transition ${
+            entry.done ? "strike-ink" : "text-ink"
+          }`;
+
+          textSpan.addEventListener("click", () => {
+            const editInput = document.createElement("input");
+            editInput.type = "text";
+            editInput.value = entry.text;
+            editInput.className =
+              "w-full bg-white border border-stone-400 rounded px-1.5 py-0.5 text-sm sm:text-[15px] text-ink focus:outline-none";
+
+            const commitEdit = () => {
+              const val = editInput.value.trim();
+              if (val) {
+                entry.text = val;
+                saveState();
+              }
+              renderEntries();
+            };
+
+            editInput.addEventListener("blur", commitEdit);
+            editInput.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitEdit();
+              } else if (e.key === "Escape") {
+                renderEntries();
+              }
+            });
+
+            textContainer.replaceChild(editInput, textSpan);
+            editInput.focus();
+            editInput.select();
+          });
+
+          textContainer.appendChild(textSpan);
+
+          const amountContainer = document.createElement("div");
+          amountContainer.className = "shrink-0";
+
+          const amountBtn = document.createElement("button");
+          amountBtn.type = "button";
+          amountBtn.title = "Tocá para editar monto";
+          if (entry.amount !== null && entry.amount !== undefined) {
+            amountBtn.textContent = formatMoney(entry.amount);
+            amountBtn.className = `font-mono text-xs sm:text-sm font-medium px-2 py-0.5 rounded-md border transition ${
+              entry.done
+                ? "text-stone-400 border-stone-200 bg-stone-100/70 line-through"
+                : "text-ink border-stone-300/80 bg-white hover:border-stone-500"
+            }`;
+          } else {
+            amountBtn.textContent = "+ $";
+            amountBtn.className =
+              "font-mono text-[11px] text-stone-400 hover:text-stone-700 px-1.5 py-0.5 rounded opacity-60 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition";
+          }
+
+          amountBtn.addEventListener("click", () => {
+            const amtInput = document.createElement("input");
+            amtInput.type = "text";
+            amtInput.inputMode = "decimal";
+            amtInput.value =
+              entry.amount !== null && entry.amount !== undefined
+                ? String(entry.amount)
+                : "";
+            amtInput.placeholder = "0";
+            amtInput.className =
+              "w-20 font-mono text-xs sm:text-sm text-right bg-white border border-stone-400 rounded px-1.5 py-0.5 text-ink focus:outline-none";
+
+            const commitAmt = () => {
+              const parsed = parseManualAmount(amtInput.value);
+              entry.amount = parsed;
+              saveState();
+              renderEntries();
+            };
+
+            amtInput.addEventListener("blur", commitAmt);
+            amtInput.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitAmt();
+              } else if (e.key === "Escape") {
+                renderEntries();
+              }
+            });
+
+            amountContainer.replaceChild(amtInput, amountBtn);
+            amtInput.focus();
+            amtInput.select();
+          });
+
+          amountContainer.appendChild(amountBtn);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.title = "Borrar renglón";
+          delBtn.className =
+            "p-1.5 text-stone-400 hover:text-red-600 rounded-lg opacity-70 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition shrink-0";
+          delBtn.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          `;
+          delBtn.addEventListener("click", () => {
+            const list = getActiveEntries();
+            const idx = list.findIndex((item) => item.id === entry.id);
+            if (idx !== -1) {
+              list.splice(idx, 1);
+              saveState();
+              renderEntries();
+            }
+          });
+
+          row.appendChild(metaCol);
+          row.appendChild(checkBtn);
+          row.appendChild(textContainer);
+          row.appendChild(amountContainer);
+          row.appendChild(delBtn);
+
+          elEntriesList.appendChild(row);
+        });
+      }
+
+      let pendingSum = 0;
+      let paidSum = 0;
+      let hasAnyAmount = false;
+
+      entries.forEach((item) => {
+        if (
+          item.amount !== null &&
+          item.amount !== undefined &&
+          !isNaN(item.amount)
+        ) {
+          hasAnyAmount = true;
+          if (item.done) {
+            paidSum += item.amount;
+          } else {
+            pendingSum += item.amount;
+          }
+        }
+      });
+
+      if (hasAnyAmount) {
+        elTotalsBar.classList.remove("hidden");
+        elTotalsBar.classList.add("flex");
+        elTotalPending.textContent = formatMoney(pendingSum);
+        elTotalGeneral.textContent = formatMoney(pendingSum + paidSum);
+
+        if (paidSum > 0) {
+          elPaidWrapper.classList.remove("hidden");
+          elTotalPaid.textContent = formatMoney(paidSum);
+        } else {
+          elPaidWrapper.classList.add("hidden");
+        }
+      } else {
+        elTotalsBar.classList.add("hidden");
+        elTotalsBar.classList.remove("flex");
+      }
+    }
+
+    function renderAll() {
+      renderNotebooks();
+      renderDateHeader();
+      renderEntries();
+    }
+
+    elQuickForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawText = elTextInput.value;
+      const rawAmt = elAmountInput.value;
+
+      if (!rawText.trim() && !rawAmt.trim()) {
+        elTextInput.focus();
+        return;
+      }
+
+      const { text, amount } = extractTextAndAmount(
+        rawText || "Anotación",
+        rawAmt
+      );
+      const entries = getActiveEntries();
+
+      entries.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        text,
+        amount,
+        done: false,
+        time: getCurrentTimeStr(),
+      });
+
+      saveState();
+      elTextInput.value = "";
+      elAmountInput.value = "";
+      renderEntries();
+      elTextInput.focus();
+    });
+
+    elPrevDayBtn.addEventListener("click", () => {
+      currentDate = shiftISODate(currentDate, -1);
+      renderDateHeader();
+      renderEntries();
+    });
+
+    elNextDayBtn.addEventListener("click", () => {
+      currentDate = shiftISODate(currentDate, 1);
+      renderDateHeader();
+      renderEntries();
+    });
+
+    elTodayBtn.addEventListener("click", () => {
+      currentDate = getLocalISODate();
+      renderDateHeader();
+      renderEntries();
+    });
+
+    elDatePicker.addEventListener("change", (e) => {
+      if (e.target.value) {
+        currentDate = e.target.value;
+        renderDateHeader();
+        renderEntries();
+      }
+    });
+
+    elNewNbBtn.addEventListener("click", () => {
+      elNewNbBar.classList.remove("hidden");
+      elNewNbInput.value = "";
+      elNewNbInput.focus();
+    });
+
+    elCancelNbBtn.addEventListener("click", () => {
+      elNewNbBar.classList.add("hidden");
+    });
+
+    function createNewNotebook() {
+      const name = elNewNbInput.value.trim();
+      if (!name) {
+        elNewNbInput.focus();
+        return;
+      }
+      const id = "nb_" + Date.now().toString(36);
+      state.notebooks.push({ id, name });
+      state.activeNotebookId = id;
+      saveState();
+      elNewNbBar.classList.add("hidden");
+      renderAll();
+      elTextInput.focus();
+      showToast(`Libreta "${name}" creada`);
+    }
+
+    elSaveNbBtn.addEventListener("click", createNewNotebook);
+    elNewNbInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        createNewNotebook();
+      } else if (e.key === "Escape") {
+        elNewNbBar.classList.add("hidden");
+      }
+    });
+
+    elCopyBtn.addEventListener("click", () => {
+      const entries = getActiveEntries();
+      const activeNb = state.notebooks.find(
+        (n) => n.id === state.activeNotebookId
+      );
+      const nbName = activeNb ? activeNb.name : "Libreta";
+      const dateLabel = formatSpanishDate(currentDate);
+
+      if (entries.length === 0) {
+        showToast("La hoja está vacía para copiar");
+        return;
+      }
+
+      let lines = [`*${nbName}* — ${dateLabel}`, ""];
+      let pendingSum = 0;
+      let totalSum = 0;
+      let hasAmounts = false;
+
+      entries.forEach((item, idx) => {
+        const statusMark = item.done ? "✅" : "▫️";
+        const amtPart =
+          item.amount !== null && item.amount !== undefined
+            ? ` — ${formatMoney(item.amount)}`
+            : "";
+        lines.push(`${statusMark} ${idx + 1}. ${item.text}${amtPart}`);
+
+        if (
+          item.amount !== null &&
+          item.amount !== undefined &&
+          !isNaN(item.amount)
+        ) {
+          hasAmounts = true;
+          totalSum += item.amount;
+          if (!item.done) pendingSum += item.amount;
+        }
+      });
+
+      if (hasAmounts) {
+        lines.push("");
+        if (pendingSum !== totalSum) {
+          lines.push(`*Pendiente:* ${formatMoney(pendingSum)}`);
+        }
+        lines.push(`*Total:* ${formatMoney(totalSum)}`);
+      }
+
+      const textToCopy = lines.join("\n");
+
+      const tempArea = document.createElement("textarea");
+      tempArea.value = textToCopy;
+      tempArea.style.position = "fixed";
+      tempArea.style.left = "-9999px";
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand("copy");
+        const originalText = elCopyBtnLabel.textContent;
+        elCopyBtnLabel.textContent = "¡Copiado!";
+        showToast("Lista copiada lista para pegar en WhatsApp");
+        setTimeout(() => {
+          elCopyBtnLabel.textContent = originalText;
+        }, 1800);
+      } catch (err) {
+        showToast("No se pudo copiar automáticamente");
+      }
+      document.body.removeChild(tempArea);
+    });
+
+    elClearSheetBtn.addEventListener("click", () => {
+      const entries = getActiveEntries();
+      if (entries.length === 0) {
+        showToast("La hoja ya está vacía");
+        return;
+      }
+      elClearSheetBtn.classList.add("hidden");
+      elClearConfirmBox.classList.remove("hidden");
+      elClearConfirmBox.classList.add("flex");
+    });
+
+    elCancelClearBtn.addEventListener("click", () => {
+      elClearConfirmBox.classList.add("hidden");
+      elClearConfirmBox.classList.remove("flex");
+      elClearSheetBtn.classList.remove("hidden");
+    });
+
+    elConfirmClearBtn.addEventListener("click", () => {
+      const nbId = state.activeNotebookId;
+      if (state.entries[nbId]) {
+        state.entries[nbId][currentDate] = [];
+      }
+      saveState();
+      elClearConfirmBox.classList.add("hidden");
+      elClearConfirmBox.classList.remove("flex");
+      elClearSheetBtn.classList.remove("hidden");
+      renderEntries();
+      elTextInput.focus();
+      showToast("Hoja limpiada");
+    });
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      if (!localStorage.getItem(STORAGE_KEY)) {
+        const idbState = await loadFromIndexedDB();
+        if (idbState) {
+          state = sanitizeState(idbState);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (_) {}
+        }
+      }
+      renderAll();
+      elTextInput.focus();
+    });
+  </script>
+</body>
+</html>
